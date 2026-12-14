@@ -69,6 +69,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:15px/1.45 ui-monos
 <div class="tabs" role="tablist">
   <button role="tab" id="tb-f" aria-selected="true">Frete</button>
   <button role="tab" id="tb-h" aria-selected="false">Histórico</button>
+  <button role="tab" id="tb-e" aria-selected="false">Estoque</button>
 </div>
 
 <section id="pf">
@@ -133,6 +134,26 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:15px/1.45 ui-monos
     <p class="empty" style="font-size:14px">Salva o histórico e as configurações em um arquivo. Faça de vez em quando e guarde no WhatsApp ou no Drive. Restaurar substitui o histórico atual.</p>
     <div class="btns"><button class="btn sec" id="bk">Salvar backup</button><button class="btn sec" id="rs">Restaurar backup</button></div>
     <input type="file" id="rf" accept=".json,application/json" hidden>
+  </div>
+</section>
+<section id="pe" hidden>
+  <div id="ebar">
+    <div class="card"><label for="busca">Buscar por nome</label><input id="busca" type="search" placeholder="Digite o nome do item"></div>
+    <button class="btn" id="eadd" style="margin-bottom:14px">Adicionar item</button>
+  </div>
+  <div id="elista"></div>
+  <div class="card" id="eform" hidden>
+    <h2 id="etitle">Novo item</h2>
+    <div class="row">
+      <div class="full"><label for="enome">Nome</label><input id="enome" enterkeyhint="next"></div>
+      <div class="full"><label for="evalor">Valor (peso ou quantidade)</label><input id="evalor" placeholder="Ex.: 25 kg ou 12 unidades" enterkeyhint="next"></div>
+      <div class="full"><label for="edesc">Descrição (opcional)</label><input id="edesc" enterkeyhint="done"></div>
+      <div class="full"><label for="efoto">Foto (opcional)</label>
+        <img id="eprev" alt="Foto do item" hidden style="max-width:100%;border-radius:9px;margin-bottom:8px">
+        <input type="file" id="efoto" accept="image/*">
+        <button class="ib" id="efx" hidden style="margin-top:8px">Remover foto</button></div>
+    </div>
+    <div class="btns"><button class="btn" id="esave">Salvar</button><button class="btn sec" id="ecancel">Cancelar</button></div>
   </div>
 </section>
 </main>
@@ -318,15 +339,15 @@ document.addEventListener('keydown',function(e){
   }
   if(id==='nome'){$('marks').querySelector('input').focus();return}
   if(id==='car'){$('add').click();return}
-  var map={cliente:'saida',saida:'ult',ult:'nome',base:'free',free:'rate',ida:'car'};
+  var map={cliente:'saida',saida:'ult',ult:'nome',base:'free',free:'rate',ida:'car',enome:'evalor',evalor:'edesc'};
   if(map[id])$(map[id]).focus();else t.blur();
 });
 $('add').onclick=function(){
   var m=readMarks(),ida=m.avg>0?m.avg:num($('ida').value),car=Math.max(1,Math.round(num($('car').value))||1);
   if(ida<=0){toast('Digite as marcações D e V ou a distância de ida');return}
   S.locais.push({nome:$('nome').value.trim(),ida:ida,car:car,marks:m.pairs});
-  clearForm();
   readTop();render();
+  clearForm();saveAll();
   $('totalbox').scrollIntoView({behavior:'smooth',block:'nearest'});
 };
 
@@ -338,7 +359,7 @@ $('lista').onclick=function(e){
     $('nome').value=l.nome;$('car').value=l.car;
     setMarks(l.marks||[]);
     $('ida').value=(l.marks&&l.marks.length)?'':String(l.ida).replace('.',',');
-    $('ftitle').textContent='Editando local';nameManual=true;carManual=!(l.marks&&l.marks.length===l.car);render();$('nome').focus();
+    $('ftitle').textContent='Editando local';nameManual=true;carManual=!(l.marks&&l.marks.length===l.car);render();saveAll();$('nome').focus();
   }
 };
 
@@ -367,7 +388,7 @@ function confirmTap(btn,label,fn){
 $('novo').onclick=function(){
   var b=this;
   if(armed===b){b.textContent='Novo frete'}
-  confirmTap(b,'Toque de novo para limpar',function(){S.locais=[];S.cliente='';S.saida='';S.ult='';b.textContent='Novo frete';render();clearForm()});
+  confirmTap(b,'Toque de novo para limpar',function(){S.locais=[];S.cliente='';S.saida='';S.ult='';b.textContent='Novo frete';render();clearForm();saveAll()});
 };
 
 function fmtDate(id){var d=new Date(id);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
@@ -390,16 +411,138 @@ $('hist').onclick=function(e){
   if(ds.d!==undefined){var i=+ds.d;confirmTap(b,'Toque de novo para apagar',function(){H.splice(i,1);store('fretes-hist',H);renderHist()})}
 };
 
-function tab(h){
-  $('pf').hidden=h;$('ph').hidden=!h;
-  $('tb-f').setAttribute('aria-selected',String(!h));$('tb-h').setAttribute('aria-selected',String(h));
-  if(h)renderHist();
+function tab(n){
+  ['f','h','e'].forEach(function(k){$('p'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-selected',String(k===n))});
+  if(n==='h')renderHist();
+  store('fretes-aba',n);
 }
-$('tb-f').onclick=function(){tab(false)};
-$('tb-h').onclick=function(){tab(true)};
+$('tb-f').onclick=function(){tab('f')};
+$('tb-h').onclick=function(){tab('h')};
+$('tb-e').onclick=function(){tab('e')};
 
+var DB=null,EST=[],eEdit=null,eFoto='',eOpen=false;
+function dbOpen(cb){
+  if(DB)return cb(DB);
+  if(!window.indexedDB)return cb(null);
+  var q=indexedDB.open('fretes-db',1);
+  q.onupgradeneeded=function(){q.result.createObjectStore('estoque',{keyPath:'id'})};
+  q.onsuccess=function(){DB=q.result;cb(DB)};
+  q.onerror=function(){cb(null)};
+}
+function dbAll(cb){dbOpen(function(db){
+  if(!db)return cb([]);
+  var r=db.transaction('estoque').objectStore('estoque').getAll();
+  r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb([])};
+})}
+function dbPut(it,cb){dbOpen(function(db){
+  if(!db){toast('Não foi possível salvar');return}
+  var t=db.transaction('estoque','readwrite');t.objectStore('estoque').put(it);
+  t.oncomplete=function(){if(cb)cb()};t.onerror=function(){toast('Não foi possível salvar')};
+})}
+function dbDel(id,cb){dbOpen(function(db){
+  if(!db)return;
+  var t=db.transaction('estoque','readwrite');t.objectStore('estoque').delete(id);
+  t.oncomplete=function(){if(cb)cb()};
+})}
+function carregaEst(){dbAll(function(a){EST=a;renderEst()})}
+function fotoParaDataUrl(file,cb){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',0.72));
+    };
+    im.onerror=function(){cb('')};
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function renderEst(){
+  var q=$('busca').value.trim().toLowerCase(),box=$('elista');box.innerHTML='';
+  var L=EST.filter(function(x){return !q||x.nome.toLowerCase().indexOf(q)>-1})
+    .sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')});
+  if(!L.length){box.innerHTML='<p class="empty">'+(EST.length?'Nenhum item com esse nome.':'Nenhum item ainda. Toque em Adicionar item.')+'</p>';return}
+  L.forEach(function(x){
+    var d=document.createElement('div');d.className='card';
+    d.innerHTML='<div style="display:flex;gap:12px;align-items:flex-start">'+
+      (x.foto?'<img src="'+x.foto+'" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none">':'')+
+      '<div style="flex:1;min-width:0"><b style="display:block;font-size:18px;overflow-wrap:anywhere">'+esc(x.nome)+'</b>'+
+      '<div style="font-weight:700">'+esc(x.valor)+'</div>'+
+      (x.desc?'<div style="color:var(--mut);font-size:14px;overflow-wrap:anywhere">'+esc(x.desc)+'</div>':'')+'</div></div>'+
+      '<div class="btns"><button class="btn sec" data-e="'+x.id+'">Editar</button><button class="btn sec dg" data-x="'+x.id+'">Apagar</button></div>';
+    box.appendChild(d);
+  });
+}
+function showEst(form){eOpen=form;$('ebar').hidden=form;$('elista').hidden=form;$('eform').hidden=!form;saveAll()}
+function setPrev(){$('eprev').hidden=!eFoto;if(eFoto)$('eprev').src=eFoto;$('efx').hidden=!eFoto;saveAll()}
+function openForm(x){
+  eEdit=x||null;eFoto=x?x.foto:'';
+  $('etitle').textContent=x?'Editar item':'Novo item';
+  $('enome').value=x?x.nome:'';$('evalor').value=x?x.valor:'';$('edesc').value=x?x.desc:'';
+  $('efoto').value='';setPrev();showEst(true);$('enome').focus();
+}
+$('eadd').onclick=function(){openForm()};
+$('ecancel').onclick=function(){showEst(false)};
+$('busca').addEventListener('input',renderEst);
+$('efoto').onchange=function(){var f=this.files[0];if(!f)return;fotoParaDataUrl(f,function(u){eFoto=u;setPrev()})};
+$('efx').onclick=function(){eFoto='';$('efoto').value='';setPrev()};
+$('esave').onclick=function(){
+  var n=$('enome').value.trim();
+  if(!n){toast('Digite o nome do item');$('enome').focus();return}
+  var it={id:eEdit?eEdit.id:Date.now(),nome:n,valor:$('evalor').value.trim(),desc:$('edesc').value.trim(),foto:eFoto};
+  dbPut(it,function(){showEst(false);toast('Item salvo');carregaEst()});
+};
+$('elista').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e){var x=EST.filter(function(y){return String(y.id)===b.dataset.e})[0];if(x)openForm(x)}
+  if(b.dataset.x){confirmTap(b,'Toque de novo para apagar',function(){dbDel(+b.dataset.x,function(){toast('Item apagado');carregaEst()})})}
+};
+function getDraft(){
+  var rows=[];
+  $('marks').querySelectorAll('.mk').forEach(function(r){
+    var q=r.querySelectorAll('input');
+    if(q[0].value||q[1].value)rows.push([q[0].value,q[1].value,+r.dataset.t||0]);
+  });
+  return{nome:$('nome').value,nm:nameManual,ida:$('ida').value,car:$('car').value,cm:carManual,ed:$('ftitle').textContent==='Editando local',rows:rows};
+}
+function saveAll(){
+  try{localStorage.setItem('fretes-rascunho',JSON.stringify(getDraft()))}catch(e){}
+  try{
+    if(eOpen)localStorage.setItem('fretes-rascunho-est',JSON.stringify({edit:eEdit?eEdit.id:null,nome:$('enome').value,valor:$('evalor').value,desc:$('edesc').value,foto:eFoto}));
+    else localStorage.removeItem('fretes-rascunho-est');
+  }catch(e){}
+}
+function restoreDraft(){
+  var d=load('fretes-rascunho',null);
+  clearForm();
+  if(!d)return;
+  if(d.nm&&d.nome){$('nome').value=d.nome;nameManual=true}
+  $('ida').value=d.ida||'';
+  setMarks(d.rows||[]);
+  if(d.cm&&d.car){$('car').value=d.car;carManual=true}
+  else $('car').value=Math.max(1,readMarks().pairs.length);
+  if(d.ed)$('ftitle').textContent='Editando local';
+}
+function restoreAba(){
+  var a=load('fretes-aba',null);
+  if(a==='e'||a==='h')tab(a);
+  var e=load('fretes-rascunho-est',null);
+  if(e){
+    eEdit=e.edit?{id:e.edit}:null;eFoto=e.foto||'';
+    $('etitle').textContent=eEdit?'Editar item':'Novo item';
+    $('enome').value=e.nome||'';$('evalor').value=e.valor||'';$('edesc').value=e.desc||'';
+    setPrev();showEst(true);tab('e');
+  }
+}
+document.addEventListener('input',saveAll);
+document.addEventListener('change',saveAll);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveAll()});
+window.addEventListener('pagehide',saveAll);
 $('bk').onclick=function(){
-  var blob=new Blob([JSON.stringify({v:1,estado:S,hist:H,tema:load('fretes-tema',null)})],{type:'application/json'});
+  var blob=new Blob([JSON.stringify({v:1,estado:S,hist:H,est:EST,tema:load('fretes-tema',null)})],{type:'application/json'});
   var a=document.createElement('a'),d=new Date();
   a.href=URL.createObjectURL(blob);
   a.download='backup-fretes-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
@@ -412,7 +555,9 @@ $('rf').onchange=function(){
     try{
       var d=JSON.parse(r.result);if(!d.hist||!d.estado)throw 0;
       H=d.hist;for(var k in d.estado)S[k]=d.estado[k];
-      store('fretes-hist',H);store('fretes-estado',S);render();renderHist();clearForm();toast('Backup restaurado');
+      store('fretes-hist',H);store('fretes-estado',S);render();renderHist();clearForm();saveAll();
+      if(d.est&&d.est.length){var c=0;d.est.forEach(function(x){dbPut(x,function(){if(++c===d.est.length)carregaEst()})})}
+      toast('Backup restaurado');
     }catch(e){toast('Arquivo de backup inválido')}
   };
   r.readAsText(f);this.value='';
@@ -421,7 +566,7 @@ function isDark(){var t=document.documentElement.getAttribute('data-theme');retu
 function applyTema(t){document.documentElement.setAttribute('data-theme',t);$('tema').textContent=t==='dark'?'Modo claro':'Modo escuro'}
 $('tema').onclick=function(){var t=isDark()?'light':'dark';applyTema(t);store('fretes-tema',t)};
 applyTema(load('fretes-tema',null)||(isDark()?'dark':'light'));
-render();renderHist();clearForm();
+render();renderHist();restoreDraft();carregaEst();restoreAba();
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist()}
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 </script>
