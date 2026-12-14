@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e5a2b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Fretes</title>
+<meta name="claude:search" content="Calculadora de fretes de silagem para celular. Digite km de saída, última descarga, locais, distância de ida e número de cargas; o app aplica a regra de valor por carga, km grátis e km extra e gera o resumo pronto para WhatsApp. Guarda histórico dos fretes no aparelho.">
+<style>
+:root{--bg:#e8ece1;--card:#fff;--inp:#fff;--tx:#0a130d;--mut:#34423a;--bd:#2a3a2f;--ac:#0e5a2b;--acx:#fff;--hl:#ffd21f;--hlx:#000;--dg:#9c1f10;--wa:#0f6f2d;--wax:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0d0a;--card:#141712;--inp:#0b0d0a;--tx:#d4dacd;--mut:#96a08d;--bd:#2f382b;--ac:#58a672;--acx:#05110a;--hl:#d4a22f;--hlx:#191200;--dg:#e0836f;--wa:#3d8c57;--wax:#04100a}}
+:root[data-theme="dark"]{--bg:#0b0d0a;--card:#141712;--inp:#0b0d0a;--tx:#d4dacd;--mut:#96a08d;--bd:#2f382b;--ac:#58a672;--acx:#05110a;--hl:#d4a22f;--hlx:#191200;--dg:#e0836f;--wa:#3d8c57;--wax:#04100a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:22px;margin:4px 0 12px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;font-size:16px;font-family:inherit}
+.tabs button[aria-selected=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mut);margin:0 0 4px}
+input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:2px solid var(--bd);border-radius:9px;background:var(--inp);color:var(--tx)}
+input:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+.row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-bottom:10px}
+.row3{grid-template-columns:1fr 1fr 1fr}
+.full{grid-column:1/-1}
+.btn{width:100%;padding:14px;border:0;border-radius:10px;font-weight:700;font-size:17px;font-family:inherit;background:var(--ac);color:var(--acx)}
+.btn.sec{background:transparent;color:var(--tx);border:2px solid var(--bd)}
+.btn.wa{background:var(--wa);color:var(--wax)}
+.btn.dg{color:var(--dg);border-color:var(--dg)}
+.btns{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:10px}
+details summary{font-weight:600;cursor:pointer;padding:2px 0}
+details[open] summary{margin-bottom:10px}
+.item{display:flex;align-items:center;gap:8px;border-top:1px solid var(--bd);padding:10px 0}
+.item:first-of-type{border-top:0}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;overflow-wrap:anywhere}
+.item .t span{color:var(--mut);font-size:14px}
+.ib{border:2px solid var(--bd);background:transparent;color:var(--tx);border-radius:8px;padding:8px 11px;font-weight:600;font-size:14px;font-family:inherit}
+.total{background:var(--hl);color:var(--hlx);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.total small{display:block;font-size:14px;opacity:.8}
+.total strong{font-size:34px;letter-spacing:-.02em;line-height:1.1}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:12px}
+.empty{color:var(--mut);margin:4px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tema{padding:10px 14px;font-size:15px;margin-bottom:8px;white-space:nowrap}
+.mk{display:grid;grid-template-columns:auto 1fr auto 1fr 72px;gap:8px;align-items:center;margin-bottom:8px}
+.mk b{color:var(--mut)}
+.mk input{min-width:0;padding:11px 8px}
+.mk output{text-align:right;font-weight:700;font-size:15px}
+.media{font-weight:700;font-size:18px;margin:2px 0 4px;white-space:pre-line}
+.tm{grid-column:1/-1;color:var(--mut);font-size:14px;margin-top:-4px}
+.tm:empty{display:none}
+.tm .w{color:var(--dg);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>Fretes</h1><button class="ib" id="tema">Modo escuro</button></div>
+<div class="tabs" role="tablist">
+  <button role="tab" id="tb-f" aria-selected="true">Frete</button>
+  <button role="tab" id="tb-h" aria-selected="false">Histórico</button>
+</div>
+
+<section id="pf">
+  <div class="card">
+    <h2>Cliente e quilometragem</h2>
+    <div class="row">
+      <div class="full"><label for="cliente">Nome do cliente</label><input id="cliente" enterkeyhint="next" placeholder="Nome do cliente"></div>
+      <div><label for="saida">Km de início</label><input id="saida" class="auto" inputmode="numeric" enterkeyhint="next" placeholder="681,0"></div>
+      <div><label for="ult">Km final</label><input id="ult" class="auto" inputmode="numeric" enterkeyhint="next" placeholder="738,4"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <details id="regra">
+      <summary>Regra de preço deste cliente</summary>
+      <div class="row row3">
+        <div><label for="base">R$ por carga</label><input id="base" inputmode="decimal"></div>
+        <div><label for="free">Km grátis</label><input id="free" inputmode="decimal"></div>
+        <div><label for="rate">R$ km extra</label><input id="rate" inputmode="decimal"></div>
+      </div>
+      <p class="empty" style="margin:0;font-size:14px">Os km grátis valem sobre a ida e volta.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2 id="ftitle">Adicionar local</h2>
+    <div class="row">
+      <div class="full"><label for="nome">Nome do local</label><input id="nome" placeholder="Lavoura 1" enterkeyhint="next"></div>
+      <div class="full"><label>Marcações do km: C = carga, D = descarga (cada par = 1 viagem)</label><div id="marks"></div><div class="media" id="media"></div></div>
+      <div class="full"><label for="ida">Ou digite a distância só de ida (km)</label><input id="ida" inputmode="decimal" placeholder="7,4" enterkeyhint="next"></div>
+      <div class="full"><label for="car">Número de cargas (automático pelas marcações)</label><input id="car" inputmode="numeric" value="1" enterkeyhint="done"></div>
+    </div>
+    <button class="btn" id="add">Adicionar ao resumo</button>
+  </div>
+
+  <div class="card" id="lista-card" hidden>
+    <h2>Locais no resumo</h2>
+    <div id="lista"></div>
+  </div>
+
+  <div class="total" id="totalbox" hidden>
+    <small id="totsub"></small>
+    <strong id="totval"></strong>
+  </div>
+
+  <div class="card" id="prev-card" hidden>
+    <h2>Texto para enviar</h2>
+    <pre id="prev"></pre>
+    <div class="btns">
+      <button class="btn sec" id="copy">Copiar</button>
+      <button class="btn wa" id="wa">WhatsApp</button>
+      <button class="btn" id="save">Salvar no histórico</button>
+      <button class="btn sec dg" id="novo">Novo frete</button>
+    </div>
+  </div>
+</section>
+
+<section id="ph" hidden>
+  <div class="card"><div id="hist"></div></div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="empty" style="font-size:14px">Salva o histórico e as configurações em um arquivo. Faça de vez em quando e guarde no WhatsApp ou no Drive. Restaurar substitui o histórico atual.</p>
+    <div class="btns"><button class="btn sec" id="bk">Salvar backup</button><button class="btn sec" id="rs">Restaurar backup</button></div>
+    <input type="file" id="rf" accept=".json,application/json" hidden>
+  </div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var S={cliente:'',saida:'',ult:'',base:'160',free:'6',rate:'7',locais:[]};
+var H=[];
+
+function load(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var saved=load('fretes-estado',null);
+if(saved){for(var k in saved){S[k]=saved[k]}}
+H=load('fretes-hist',[]);
+
+function num(v){var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n}
+function r2(n){return Math.round(n*100)/100}
+function f2(n){return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function f1(n){return n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}
+function fr(n){return n.toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function plural(n){return n+(n===1?' carga':' cargas')}
+
+function calc(l){
+  var base=num(S.base),free=num(S.free),rate=num(S.rate);
+  var rt=r2(l.ida*2),extra=Math.max(0,r2(rt-free));
+  var per=r2(base+extra*rate);
+  return{rt:rt,extra:extra,per:per,tot:r2(per*l.car)};
+}
+
+function buildText(){
+  if(!S.locais.length)return'';
+  var base=num(S.base),free=num(S.free),rate=num(S.rate);
+  var L=['*FRETES SILAGEM - RESUMO*'];
+  if(S.cliente)L.push('*Cliente:* '+S.cliente);
+  var h=[];
+  if(S.saida!=='')h.push('Início: '+f1(num(S.saida))+' km');
+  if(S.ult!=='')h.push('Última descarga: '+f1(num(S.ult))+' km');
+  if(h.length)L.push(h.join(' | '));
+  L.push('','*Regra:* R$ '+fr(base)+' por carga, '+fr(free)+' km grátis, km extra a R$ '+fr(rate));
+  var tc=0,tt=0;
+  S.locais.forEach(function(l){
+    var c=calc(l);tc+=l.car;tt+=c.tot;
+    L.push('','*'+(l.nome||'Local')+'* ('+f1(l.ida)+' km, ida e volta '+f1(c.rt)+' km)');
+    L.push(plural(l.car)+' x R$ '+f2(c.per)+' = *R$ '+f2(c.tot)+'*');
+    L.push(c.extra>0?'(R$ '+fr(base)+' + '+f1(c.extra)+' km extras x R$ '+fr(rate)+')':'(R$ '+fr(base)+', dentro dos '+fr(free)+' km grátis)');
+  });
+  L.push('','*TOTAL: '+plural(tc)+' = R$ '+f2(r2(tt))+'*');
+  return L.join('\n');
+}
+
+function totals(){
+  var tc=0,tt=0;
+  S.locais.forEach(function(l){tc+=l.car;tt+=calc(l).tot});
+  return{c:tc,t:r2(tt)};
+}
+
+function toast(m){var t=$('toast');t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=''},1800)}
+
+function render(){
+  $('cliente').value=S.cliente||'';$('saida').value=S.saida;$('ult').value=S.ult;
+  $('base').value=S.base;$('free').value=S.free;$('rate').value=S.rate;
+  var has=S.locais.length>0;
+  $('lista-card').hidden=!has;$('totalbox').hidden=!has;$('prev-card').hidden=!has;
+  var box=$('lista');box.innerHTML='';
+  S.locais.forEach(function(l,i){
+    var c=calc(l);
+    var d=document.createElement('div');d.className='item';
+    d.innerHTML='<div class="t"><b>'+esc(l.nome||'Local')+'</b><span>'+f1(l.ida)+' km ida · '+plural(l.car)+' · R$ '+f2(c.tot)+'</span></div>'+
+      '<button class="ib" data-e="'+i+'">Editar</button><button class="ib" data-r="'+i+'">Tirar</button>';
+    box.appendChild(d);
+  });
+  if(has){
+    var t=totals();
+    $('totsub').textContent='Total · '+plural(t.c);
+    $('totval').textContent='R$ '+f2(t.t);
+    $('prev').textContent=buildText();
+  }
+  store('fretes-estado',S);
+}
+
+function readTop(){
+  S.cliente=$('cliente').value.trim();S.saida=$('saida').value.trim();S.ult=$('ult').value.trim();
+  S.base=$('base').value.trim();S.free=$('free').value.trim();S.rate=$('rate').value.trim();
+}
+['cliente','saida','ult','base','free','rate'].forEach(function(id){
+  $(id).addEventListener('input',function(){if(this.classList.contains('auto'))autoFmt(this);readTop();
+    if(S.locais.length){
+      var t=totals();$('totsub').textContent='Total · '+plural(t.c);$('totval').textContent='R$ '+f2(t.t);
+      $('prev').textContent=buildText();
+      var b=$('lista').querySelectorAll('.item');
+      S.locais.forEach(function(l,i){var c=calc(l);b[i].querySelector('span').textContent=f1(l.ida)+' km ida · '+plural(l.car)+' · R$ '+f2(c.tot)});
+    }
+    store('fretes-estado',S);
+  });
+});
+
+function autoFmt(el){
+  var raw=el.value.replace(/\D/g,'');
+  if(raw===''){el.value='';return}
+  var d=raw.replace(/^0+/,'');
+  if(d.length<2)d=('00'+d).slice(-2);
+  el.value=d.slice(0,-1)+','+d.slice(-1);
+}
+function fmtMin(m){return m>=60?Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+' min':m+' min'}
+function addRow(d,v,t){
+  var r=document.createElement('div');r.className='mk';
+  r.innerHTML='<b>C</b><input class="auto" inputmode="numeric" enterkeyhint="next" placeholder="88,6" aria-label="Carga"><b>D</b><input class="auto" inputmode="numeric" enterkeyhint="next" placeholder="97,8" aria-label="Descarga"><output>-</output><small class="tm"></small>';
+  var i=r.querySelectorAll('input');i[0].value=d||'';i[1].value=v||'';if(t)r.dataset.t=t;
+  $('marks').appendChild(r);
+}
+function setMarks(p){
+  $('marks').innerHTML='';
+  p.forEach(function(x){addRow(x[0],x[1],x[2])});
+  addRow();readMarks();
+}
+function readMarks(){
+  var rows=$('marks').querySelectorAll('.mk'),pairs=[],sum=0;
+  rows.forEach(function(r){
+    var i=r.querySelectorAll('input'),o=r.querySelector('output');
+    var d=num(i[0].value),v=num(i[1].value);
+    if(d>0&&v>0){var df=r2(Math.abs(v-d));sum+=df;pairs.push([i[0].value,i[1].value,+r.dataset.t||0]);o.textContent=f1(df)+' km'}
+    else o.textContent='-';
+  });
+  var n=pairs.length,avg=n?Math.round(sum/n*10)/10:0;
+  var started=[],iv=[];
+  rows.forEach(function(r){var t=r.querySelector('.tm');t.textContent='';t.className='tm';if(r.dataset.t)started.push(r)});
+  for(var k=1;k<started.length;k++)iv.push(Math.round((+started[k].dataset.t-+started[k-1].dataset.t)/60000));
+  started.forEach(function(r,k){
+    var el=r.querySelector('.tm'),txt='Carga às '+new Date(+r.dataset.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    if(k>0){
+      var cur=iv[k-1],oth=iv.filter(function(x,j){return j!==k-1});
+      var late=false;
+      if(oth.length){
+        var om=oth.reduce(function(a,b){return a+b},0)/oth.length;
+        late=cur>om*1.5&&cur-om>=5;
+      }
+      txt+=' · '+(late?'<b class="w">'+fmtMin(cur)+' desde a anterior (atraso)</b>':fmtMin(cur)+' desde a anterior');
+    }
+    el.innerHTML=txt;
+  });
+  var ia=iv.length?Math.round(iv.reduce(function(a,b){return a+b},0)/iv.length):0,pt=[];
+  if(n)pt.push('Média de ida: '+f1(avg)+' km · '+n+(n===1?' viagem':' viagens'));
+  if(ia)pt.push('Intervalo médio entre cargas: '+fmtMin(ia));
+  $('media').textContent=pt.join('\n');
+  return{pairs:pairs,avg:avg};
+}
+var nameManual=false,carManual=false;
+function nextName(){var n=S.locais.length+1;while(S.locais.some(function(l){return l.nome==='Lavoura '+n}))n++;return 'Lavoura '+n}
+function clearForm(){
+  nameManual=false;carManual=false;
+  $('nome').value=nextName();$('ida').value='';$('car').value='1';
+  $('ftitle').textContent='Adicionar local';setMarks([]);
+}
+$('nome').addEventListener('input',function(){nameManual=true});
+$('nome').addEventListener('focus',function(){this.select()});
+$('nome').addEventListener('blur',function(){if(!this.value.trim()){nameManual=false;this.value=nextName()}});
+$('car').addEventListener('input',function(){carManual=this.value!==''});
+$('car').addEventListener('blur',function(){if(!this.value.trim()){carManual=false;$('car').value=Math.max(1,readMarks().pairs.length)}});
+$('marks').addEventListener('input',function(e){
+  if(e.target.classList.contains('auto'))autoFmt(e.target);
+  var rw=e.target.closest('.mk');
+  if(rw){var q=rw.querySelectorAll('input');if(!q[0].value&&!q[1].value)delete rw.dataset.t}
+  var rm=readMarks();if(!carManual)$('car').value=Math.max(1,rm.pairs.length);
+  var rows=$('marks').querySelectorAll('.mk'),last=rows[rows.length-1].querySelectorAll('input');
+  if(last[0].value||last[1].value)addRow();
+});
+$('marks').addEventListener('change',function(e){
+  var rw=e.target.closest('.mk');if(!rw)return;
+  var q=rw.querySelectorAll('input');
+  if(e.target===q[0]){if(q[0].value)rw.dataset.t=Date.now();else delete rw.dataset.t}
+  else if(q[1].value&&!rw.dataset.t)rw.dataset.t=Date.now();
+  readMarks();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
+  e.preventDefault();
+  var t=e.target,id=t.id;
+  if(t.closest('#marks')){
+    var all=[].slice.call($('marks').querySelectorAll('input')),i=all.indexOf(t);
+    (all[i+1]||$('car')).focus();return;
+  }
+  if(id==='nome'){$('marks').querySelector('input').focus();return}
+  if(id==='car'){$('add').click();return}
+  var map={cliente:'saida',saida:'ult',ult:'nome',base:'free',free:'rate',ida:'car'};
+  if(map[id])$(map[id]).focus();else t.blur();
+});
+$('add').onclick=function(){
+  var m=readMarks(),ida=m.avg>0?m.avg:num($('ida').value),car=Math.max(1,Math.round(num($('car').value))||1);
+  if(ida<=0){toast('Digite as marcações D e V ou a distância de ida');return}
+  S.locais.push({nome:$('nome').value.trim(),ida:ida,car:car,marks:m.pairs});
+  clearForm();
+  readTop();render();
+  $('totalbox').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+
+$('lista').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r!==undefined){S.locais.splice(+b.dataset.r,1);render();if(!nameManual)$('nome').value=nextName()}
+  if(b.dataset.e!==undefined){
+    var l=S.locais.splice(+b.dataset.e,1)[0];
+    $('nome').value=l.nome;$('car').value=l.car;
+    setMarks(l.marks||[]);
+    $('ida').value=(l.marks&&l.marks.length)?'':String(l.ida).replace('.',',');
+    $('ftitle').textContent='Editando local';nameManual=true;carManual=!(l.marks&&l.marks.length===l.car);render();$('nome').focus();
+  }
+};
+
+function copyText(txt){
+  function fb(){var a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
+    try{document.execCommand('copy');toast('Texto copiado')}catch(e){toast('Não foi possível copiar')}document.body.removeChild(a)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Texto copiado')},fb)}else fb();
+}
+function wa(txt){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+
+$('copy').onclick=function(){copyText(buildText())};
+$('wa').onclick=function(){wa(buildText())};
+
+$('save').onclick=function(){
+  var t=totals();
+  H.unshift({id:Date.now(),cli:S.cliente,text:buildText(),total:t.t,cargas:t.c,nomes:S.locais.map(function(l){return l.nome||'Local'}).join(', ')});
+  store('fretes-hist',H);toast('Salvo no histórico');renderHist();
+};
+
+var armed=null;
+function confirmTap(btn,label,fn){
+  if(armed===btn){clearTimeout(btn._t);armed=null;fn();return}
+  armed=btn;var old=btn.textContent;btn.textContent=label;
+  btn._t=setTimeout(function(){btn.textContent=old;armed=null},3000);
+}
+$('novo').onclick=function(){
+  var b=this;
+  if(armed===b){b.textContent='Novo frete'}
+  confirmTap(b,'Toque de novo para limpar',function(){S.locais=[];S.cliente='';S.saida='';S.ult='';b.textContent='Novo frete';render();clearForm()});
+};
+
+function fmtDate(id){var d=new Date(id);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function renderHist(){
+  var box=$('hist');box.innerHTML='';
+  if(!H.length){box.innerHTML='<p class="empty">Nenhum frete salvo ainda. Faça um frete e toque em Salvar no histórico.</p>';return}
+  H.forEach(function(h,i){
+    var d=document.createElement('div');d.className='item';d.style.display='block';
+    d.innerHTML='<div style="display:flex;gap:8px;align-items:center"><div class="t"><b>R$ '+f2(h.total)+' · '+plural(h.cargas)+'</b><span>'+fmtDate(h.id)+' · '+esc((h.cli?h.cli+' · ':'')+h.nomes)+'</span></div><button class="ib" data-v="'+i+'">Ver</button></div>'+
+      '<div hidden data-box="'+i+'" style="margin-top:10px"><pre>'+esc(h.text)+'</pre><div class="btns"><button class="btn sec" data-c="'+i+'">Copiar</button><button class="btn wa" data-w="'+i+'">WhatsApp</button><button class="btn sec dg full" style="grid-column:1/-1" data-d="'+i+'">Apagar</button></div></div>';
+    box.appendChild(d);
+  });
+}
+$('hist').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var ds=b.dataset;
+  if(ds.v!==undefined){var bx=$('hist').querySelector('[data-box="'+ds.v+'"]');bx.hidden=!bx.hidden;b.textContent=bx.hidden?'Ver':'Fechar'}
+  if(ds.c!==undefined)copyText(H[+ds.c].text);
+  if(ds.w!==undefined)wa(H[+ds.w].text);
+  if(ds.d!==undefined){var i=+ds.d;confirmTap(b,'Toque de novo para apagar',function(){H.splice(i,1);store('fretes-hist',H);renderHist()})}
+};
+
+function tab(h){
+  $('pf').hidden=h;$('ph').hidden=!h;
+  $('tb-f').setAttribute('aria-selected',String(!h));$('tb-h').setAttribute('aria-selected',String(h));
+  if(h)renderHist();
+}
+$('tb-f').onclick=function(){tab(false)};
+$('tb-h').onclick=function(){tab(true)};
+
+$('bk').onclick=function(){
+  var blob=new Blob([JSON.stringify({v:1,estado:S,hist:H,tema:load('fretes-tema',null)})],{type:'application/json'});
+  var a=document.createElement('a'),d=new Date();
+  a.href=URL.createObjectURL(blob);
+  a.download='backup-fretes-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);toast('Backup salvo em Downloads');
+};
+$('rs').onclick=function(){$('rf').click()};
+$('rf').onchange=function(){
+  var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);if(!d.hist||!d.estado)throw 0;
+      H=d.hist;for(var k in d.estado)S[k]=d.estado[k];
+      store('fretes-hist',H);store('fretes-estado',S);render();renderHist();clearForm();toast('Backup restaurado');
+    }catch(e){toast('Arquivo de backup inválido')}
+  };
+  r.readAsText(f);this.value='';
+};
+function isDark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches}
+function applyTema(t){document.documentElement.setAttribute('data-theme',t);$('tema').textContent=t==='dark'?'Modo claro':'Modo escuro'}
+$('tema').onclick=function(){var t=isDark()?'light':'dark';applyTema(t);store('fretes-tema',t)};
+applyTema(load('fretes-tema',null)||(isDark()?'dark':'light'));
+render();renderHist();clearForm();
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist()}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>
